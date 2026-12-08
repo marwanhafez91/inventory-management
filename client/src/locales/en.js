@@ -1,6 +1,7 @@
 export default {
   // Navigation
   nav: {
+    restocking: 'Restocking',
     overview: 'Overview',
     inventory: 'Inventory',
     orders: 'Orders',
@@ -103,6 +104,20 @@ export default {
 
   // Orders
   orders: {
+    submittedOrders: 'Submitted Orders',
+    submitted: {
+      orderNumber: 'Order number',
+      orderDate: 'Order date',
+      status: 'Status',
+      items: 'Items',
+      total: 'Total',
+      leadTime: 'Delivery lead time',
+      expectedDelivery: 'Expected delivery',
+      empty: 'No restocking orders submitted yet.',
+      goToRestocking: 'Go to Restocking',
+      loadError: 'Failed to load submitted orders'
+    },
+    daysCount: '{days} days',
     title: 'Orders',
     description: 'View and manage customer orders',
     allOrders: 'All Orders',
@@ -188,6 +203,41 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and order the items with the fastest growing demand.',
+    filtersNote: 'The filters above do not apply to this page: demand forecasts have no location, category or date.',
+    budget: 'Available budget',
+    orderTotal: 'Order total',
+    remaining: 'Remaining budget',
+    longestLeadTime: 'Longest lead time',
+    recommendations: 'Recommended items',
+    table: {
+      item: 'Item',
+      trend: 'Trend',
+      currentDemand: 'Current demand',
+      forecastDemand: 'Forecast demand',
+      quantity: 'Order qty / needed',
+      unitCost: 'Unit cost',
+      lineTotal: 'Line total',
+      leadTime: 'Lead time',
+      funding: 'Funding'
+    },
+    funding: {
+      full: 'Full',
+      partial: 'Partial',
+      none: 'Not funded'
+    },
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    orderPlaced: 'Order {orderNumber} submitted.',
+    viewOrders: 'View in Orders',
+    nothingFunded: 'Increase the budget to fund at least one unit.',
+    loadError: 'Failed to load recommendations',
+    submitError: 'Failed to place the order'
+  },
+
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -200,6 +250,7 @@ export default {
 
   // Statuses
   status: {
+    submitted: 'Submitted',
     delivered: 'Delivered',
     shipped: 'Shipped',
     processing: 'Processing',

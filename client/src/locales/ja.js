@@ -1,6 +1,7 @@
 export default {
   // Navigation
   nav: {
+    restocking: '補充発注',
     overview: '概要',
     inventory: '在庫',
     orders: '注文',
@@ -103,6 +104,20 @@ export default {
 
   // Orders
   orders: {
+    submittedOrders: '送信済みの発注',
+    submitted: {
+      orderNumber: '注文番号',
+      orderDate: '発注日',
+      status: 'ステータス',
+      items: '品目',
+      total: '合計',
+      leadTime: '納品リードタイム',
+      expectedDelivery: '納品予定日',
+      empty: '送信済みの補充発注はまだありません。',
+      goToRestocking: '補充発注へ',
+      loadError: '送信済みの発注の読み込みに失敗しました'
+    },
+    daysCount: '{days}日',
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
@@ -188,6 +203,41 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    description: '予算を設定して、需要の伸びが大きい品目を発注します。',
+    filtersNote: '上のフィルターはこのページには適用されません。需要予測には拠点、カテゴリー、日付がありません。',
+    budget: '利用可能な予算',
+    orderTotal: '発注合計',
+    remaining: '残りの予算',
+    longestLeadTime: '最長リードタイム',
+    recommendations: '推奨品目',
+    table: {
+      item: '品目',
+      trend: '傾向',
+      currentDemand: '現在の需要',
+      forecastDemand: '予測需要',
+      quantity: '発注数 / 必要数',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム',
+      funding: '予算充当'
+    },
+    funding: {
+      full: '全数',
+      partial: '一部',
+      none: '対象外'
+    },
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: '注文 {orderNumber} を送信しました。',
+    viewOrders: '注文ページで確認',
+    nothingFunded: '1個以上発注できるように予算を増やしてください。',
+    loadError: '推奨品目の読み込みに失敗しました',
+    submitError: '発注に失敗しました'
+  },
+
   // Filters
   filters: {
     timePeriod: '期間',
@@ -200,6 +250,7 @@ export default {
 
   // Statuses
   status: {
+    submitted: '送信済み',
     delivered: '配達済み',
     shipped: '出荷済み',
     processing: '処理中',
@@ -328,6 +379,13 @@ export default {
 
   // Product Names
   productNames: {
+    'Industrial Widget Type A': '産業用ウィジェット タイプA',
+    'Steel Bearing Assembly': 'スチールベアリングアセンブリ',
+    'High-Temperature Gasket': '耐熱ガスケット',
+    'Electric Motor 5HP': '電動モーター 5HP',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Pressure Relief Valve': '圧力逃し弁',
+    'Logic Controller Board': 'ロジックコントローラーボード',
     'Single Layer PCB Assembly': '単層PCB組立',
     'Dual Layer PCB Assembly': '二層PCB組立',
     'Multi Layer PCB Assembly': '多層PCB組立',

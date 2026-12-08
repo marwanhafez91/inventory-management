@@ -7,72 +7,123 @@
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
-      <div class="stats-grid">
-        <div class="stat-card success">
-          <div class="stat-label">{{ t('status.delivered') }}</div>
-          <div class="stat-value">{{ getOrdersByStatus('Delivered').length }}</div>
-        </div>
-        <div class="stat-card info">
-          <div class="stat-label">{{ t('status.shipped') }}</div>
-          <div class="stat-value">{{ getOrdersByStatus('Shipped').length }}</div>
-        </div>
-        <div class="stat-card warning">
-          <div class="stat-label">{{ t('status.processing') }}</div>
-          <div class="stat-value">{{ getOrdersByStatus('Processing').length }}</div>
-        </div>
-        <div class="stat-card danger">
-          <div class="stat-label">{{ t('status.backordered') }}</div>
-          <div class="stat-value">{{ getOrdersByStatus('Backordered').length }}</div>
-        </div>
+    <div v-else class="stats-grid">
+      <div class="stat-card success">
+        <div class="stat-label">{{ t('status.delivered') }}</div>
+        <div class="stat-value">{{ getOrdersByStatus('Delivered').length }}</div>
       </div>
+      <div class="stat-card info">
+        <div class="stat-label">{{ t('status.shipped') }}</div>
+        <div class="stat-value">{{ getOrdersByStatus('Shipped').length }}</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="stat-label">{{ t('status.processing') }}</div>
+        <div class="stat-value">{{ getOrdersByStatus('Processing').length }}</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label">{{ t('status.backordered') }}</div>
+        <div class="stat-value">{{ getOrdersByStatus('Backordered').length }}</div>
+      </div>
+    </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
-        </div>
-        <div class="table-container">
-          <table class="orders-table">
-            <thead>
-              <tr>
-                <th class="col-order-number">{{ t('orders.table.orderNumber') }}</th>
-                <th class="col-customer">{{ t('orders.table.customer') }}</th>
-                <th class="col-items">{{ t('orders.table.items') }}</th>
-                <th class="col-status">{{ t('orders.table.status') }}</th>
-                <th class="col-date">{{ t('orders.table.orderDate') }}</th>
-                <th class="col-date">{{ t('orders.table.expectedDelivery') }}</th>
-                <th class="col-value">{{ t('orders.table.totalValue') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="order in orders" :key="order.id">
-                <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
-                <td class="col-customer">{{ translateCustomerName(order.customer) }}</td>
-                <td class="col-items">
-                  <details class="items-details">
-                    <summary class="items-summary">
-                      {{ t('orders.itemsCount', { count: order.items.length }) }}
-                    </summary>
-                    <div class="items-dropdown">
-                      <div v-for="(item, idx) in order.items" :key="idx" class="item-entry">
-                        <span class="item-name">{{ translateProductName(item.name) }}</span>
-                        <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ currencySymbol }}{{ item.unit_price }}</span>
-                      </div>
+    <!-- Restocking orders: independent of the global filters and of the main orders request -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">{{ t('orders.submittedOrders') }}</h3>
+      </div>
+      <div v-if="submittedLoading" class="loading">{{ t('common.loading') }}</div>
+      <div v-else-if="submittedError" class="error">{{ t('orders.submitted.loadError') }}</div>
+      <div v-else-if="submittedOrders.length === 0" class="submitted-empty">
+        <p>{{ t('orders.submitted.empty') }}</p>
+        <router-link to="/restocking">{{ t('orders.submitted.goToRestocking') }}</router-link>
+      </div>
+      <div v-else class="table-container">
+        <table class="submitted-table">
+          <thead>
+            <tr>
+              <th>{{ t('orders.submitted.orderNumber') }}</th>
+              <th>{{ t('orders.submitted.orderDate') }}</th>
+              <th>{{ t('orders.submitted.status') }}</th>
+              <th>{{ t('orders.submitted.items') }}</th>
+              <th>{{ t('orders.submitted.total') }}</th>
+              <th>{{ t('orders.submitted.leadTime') }}</th>
+              <th>{{ t('orders.submitted.expectedDelivery') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="order in submittedOrders" :key="order.id">
+              <td class="nowrap"><strong>{{ order.order_number }}</strong></td>
+              <td class="nowrap">{{ formatSubmittedDate(order.order_date) }}</td>
+              <td>
+                <span :class="['badge', getOrderStatusClass(order.status)]">
+                  {{ t(`status.${order.status.toLowerCase()}`) }}
+                </span>
+              </td>
+              <td>
+                <ul class="submitted-items">
+                  <li v-for="item in order.items" :key="item.sku">
+                    <span class="item-name">{{ translateProductName(item.name) }}</span>
+                    <span class="item-meta">
+                      {{ t('orders.quantity') }}: {{ item.quantity }},
+                      {{ t('restocking.table.leadTime') }}: {{ t('orders.daysCount', { days: item.lead_time_days }) }}
+                    </span>
+                  </li>
+                </ul>
+              </td>
+              <td class="nowrap"><strong>{{ formatMoney(order.total_cost) }}</strong></td>
+              <td class="nowrap">{{ t('orders.daysCount', { days: order.lead_time_days }) }}</td>
+              <td class="nowrap">{{ formatSubmittedDate(order.expected_delivery) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div v-if="!loading && !error" class="card">
+      <div class="card-header">
+        <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
+      </div>
+      <div class="table-container">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th class="col-order-number">{{ t('orders.table.orderNumber') }}</th>
+              <th class="col-customer">{{ t('orders.table.customer') }}</th>
+              <th class="col-items">{{ t('orders.table.items') }}</th>
+              <th class="col-status">{{ t('orders.table.status') }}</th>
+              <th class="col-date">{{ t('orders.table.orderDate') }}</th>
+              <th class="col-date">{{ t('orders.table.expectedDelivery') }}</th>
+              <th class="col-value">{{ t('orders.table.totalValue') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="order in orders" :key="order.id">
+              <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+              <td class="col-customer">{{ translateCustomerName(order.customer) }}</td>
+              <td class="col-items">
+                <details class="items-details">
+                  <summary class="items-summary">
+                    {{ t('orders.itemsCount', { count: order.items.length }) }}
+                  </summary>
+                  <div class="items-dropdown">
+                    <div v-for="(item, idx) in order.items" :key="idx" class="item-entry">
+                      <span class="item-name">{{ translateProductName(item.name) }}</span>
+                      <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ currencySymbol }}{{ item.unit_price }}</span>
                     </div>
-                  </details>
-                </td>
-                <td class="col-status">
-                  <span :class="['badge', getOrderStatusClass(order.status)]">
-                    {{ t(`status.${order.status.toLowerCase()}`) }}
-                  </span>
-                </td>
-                <td class="col-date">{{ formatDate(order.order_date) }}</td>
-                <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
-                <td class="col-value"><strong>{{ currencySymbol }}{{ order.total_value.toLocaleString() }}</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </details>
+              </td>
+              <td class="col-status">
+                <span :class="['badge', getOrderStatusClass(order.status)]">
+                  {{ t(`status.${order.status.toLowerCase()}`) }}
+                </span>
+              </td>
+              <td class="col-date">{{ formatDate(order.order_date) }}</td>
+              <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
+              <td class="col-value"><strong>{{ currencySymbol }}{{ order.total_value.toLocaleString() }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -83,6 +134,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 
 export default {
   name: 'Orders',
@@ -95,6 +147,24 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+
+    // Restocking orders have their own state so a failure here never blanks the page
+    const submittedOrders = ref([])
+    const submittedLoading = ref(true)
+    const submittedError = ref(false)
+
+    const loadSubmittedOrders = async () => {
+      try {
+        const data = await api.getRestockingOrders()
+        // API returns oldest first; show newest first
+        submittedOrders.value = [...data].reverse()
+      } catch (err) {
+        console.error('Failed to load submitted orders:', err)
+        submittedError.value = true
+      } finally {
+        submittedLoading.value = false
+      }
+    }
 
     // Use shared filters
     const {
@@ -153,7 +223,17 @@ export default {
       })
     }
 
+    // Guard against missing or malformed dates before formatting
+    const formatSubmittedDate = (dateString) => {
+      if (!dateString || isNaN(new Date(dateString).getTime())) return '-'
+      return formatDate(dateString)
+    }
+
+    const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
+
     onMounted(loadOrders)
+    // Fetched once on mount only: global filters do not apply
+    onMounted(loadSubmittedOrders)
 
     return {
       t,
@@ -165,7 +245,12 @@ export default {
       formatDate,
       currencySymbol,
       translateProductName,
-      translateCustomerName
+      translateCustomerName,
+      submittedOrders,
+      submittedLoading,
+      submittedError,
+      formatSubmittedDate,
+      formatMoney
     }
   }
 }
@@ -275,5 +360,39 @@ export default {
 .item-meta {
   font-size: 0.813rem;
   color: #64748b;
+}
+
+/* Submitted orders (separate class so .orders-table column widths do not apply) */
+.submitted-table td {
+  vertical-align: top;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.submitted-items {
+  list-style: none;
+}
+
+.submitted-items li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  padding: 0.125rem 0;
+}
+
+.submitted-empty {
+  text-align: center;
+  padding: 1.5rem;
+  color: #64748b;
+  font-size: 0.938rem;
+}
+
+.submitted-empty a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #2563eb;
+  font-weight: 600;
 }
 </style>
