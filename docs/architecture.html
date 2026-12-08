@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory Management System - Architecture</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --accent:#2563eb; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:32px 24px; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:0; color:#cbd5e1; }
+  nav { background:var(--card); border-bottom:1px solid var(--line); padding:10px 24px; }
+  nav a { color:var(--muted); text-decoration:none; margin-right:20px; font-weight:600; font-size:13px; }
+  nav a:hover { color:var(--accent); }
+  main, header > div, nav > div { max-width:1080px; margin:0 auto; }
+  main { padding:8px 24px 48px; }
+  h2 { font-size:19px; margin:36px 0 14px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+  h3 { font-size:14px; margin:0 0 8px; }
+  code { font:13px Consolas,Menlo,monospace; background:#f1f5f9; padding:1px 5px; border-radius:4px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .card ul { margin:0; padding-left:18px; color:#334155; }
+  .tier { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:16px; }
+  .tier > p { margin:0 0 12px; color:var(--muted); }
+  .boxes { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .box { border:1px solid var(--line); border-radius:6px; padding:10px 12px; background:var(--bg); font-size:13px; }
+  .box b { display:block; margin-bottom:2px; }
+  .link { text-align:center; color:var(--muted); font-size:13px; padding:10px 0; font-weight:600; }
+  ol.flow { list-style:none; margin:0; padding:0; counter-reset:s; }
+  ol.flow li { counter-increment:s; position:relative; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px 12px 54px; margin-bottom:22px; }
+  ol.flow li::before { content:counter(s); position:absolute; left:14px; top:12px; width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff; text-align:center; line-height:26px; font-size:13px; font-weight:700; }
+  ol.flow li:not(:last-child)::after { content:""; position:absolute; left:26px; bottom:-23px; height:22px; border-left:2px solid #94a3b8; }
+  .scroll { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  tr:last-child td { border-bottom:0; }
+  .gaps li { margin-bottom:6px; }
+  .gaps { border-left:4px solid var(--warn); }
+  footer { color:var(--muted); font-size:12.5px; margin-top:36px; }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Factory Inventory Management System</h1>
+  <p>Architecture overview: a Vue 3 single-page app talking to a Python FastAPI service backed by in-memory mock data.</p>
+</div></header>
+<nav><div>
+  <a href="#architecture">Architecture</a><a href="#stack">Tech stack</a><a href="#flow">Data flow</a><a href="#api">API</a><a href="#data">Data and files</a><a href="#gaps">Known gaps</a>
+</div></nav>
+<main>
+
+<h2 id="architecture">System architecture</h2>
+<div class="tier">
+  <h3>Browser: Vue 3 single-page app (<code>client/</code>, port 3000)</h3>
+  <p>Served by the Vite dev server. No proxy: the browser calls the API directly.</p>
+  <div class="boxes">
+    <div class="box"><b>Shell</b><code>App.vue</code>: navigation, filter bar, profile and tasks modals, global styles</div>
+    <div class="box"><b>Views (routed)</b>Dashboard, Inventory, Orders, Spending, Demand, Reports</div>
+    <div class="box"><b>Components</b>Filter bar, language switcher, profile menu, detail modals</div>
+    <div class="box"><b>Composables</b><code>useFilters</code> (shared filter state), <code>useI18n</code> (English / Japanese), <code>useAuth</code> (mock user)</div>
+    <div class="box"><b>API client</b><code>api.js</code> (Axios). <code>Reports.vue</code> calls Axios directly instead.</div>
+  </div>
+</div>
+<div class="link">&#8595; HTTP GET with query parameters &nbsp;|&nbsp; <code>http://localhost:8001/api</code> &nbsp;|&nbsp; JSON responses &#8593;</div>
+<div class="tier">
+  <h3>API: FastAPI on Uvicorn (<code>server/main.py</code>, port 8001)</h3>
+  <p>All 14 routes are read-only. CORS allows any origin. No authentication.</p>
+  <div class="boxes">
+    <div class="box"><b>Routes</b>Inventory, orders, demand, backlog, dashboard, spending, reports</div>
+    <div class="box"><b>Filtering</b><code>apply_filters()</code> for warehouse, category, status; <code>filter_by_month()</code> for month or quarter</div>
+    <div class="box"><b>Validation</b>Pydantic response models on inventory, orders, demand and backlog</div>
+    <div class="box"><b>Aggregation</b>Dashboard summary and reports are computed on each request</div>
+  </div>
+</div>
+<div class="link">&#8595; Python lists and dicts held in memory</div>
+<div class="tier">
+  <h3>Data: JSON files (<code>server/data/</code>)</h3>
+  <p style="margin:0"><code>server/mock_data.py</code> reads the files once at startup. There is no database and nothing is written back, so restart the server after editing data.</p>
+</div>
+
+<h2 id="stack">Tech stack</h2>
+<div class="grid">
+  <div class="card"><h3>Frontend</h3><ul><li>Vue 3.5 (Composition API; Reports uses Options API)</li><li>Vue Router 4</li><li>Axios 1.x</li><li>Vite 8</li><li>Plain JavaScript</li></ul></div>
+  <div class="card"><h3>Backend</h3><ul><li>Python 3.11+</li><li>FastAPI 0.110+</li><li>Uvicorn 0.24+</li><li>Pydantic 2.5+</li></ul></div>
+  <div class="card"><h3>UI</h3><ul><li>Custom CSS, slate palette</li><li>CSS Grid layouts</li><li>Charts built without a chart library</li><li>Custom translation layer</li></ul></div>
+  <div class="card"><h3>Testing and tooling</h3><ul><li>pytest with FastAPI TestClient</li><li>40 backend tests</li><li>No frontend tests</li><li>Node 20.19+ or 22.12+</li></ul></div>
+</div>
+
+<h2 id="flow">Data flow</h2>
+<p>What happens when a user changes a filter:</p>
+<ol class="flow">
+  <li><b>Select a filter.</b> <code>FilterBar.vue</code> updates the shared refs in <code>useFilters.js</code> (period, location, category, status).</li>
+  <li><b>The view reacts.</b> A <code>watch</code> in the active view reloads its data.</li>
+  <li><b>Build the request.</b> <code>api.js</code> turns the filters into query parameters and leaves out any set to "all".</li>
+  <li><b>Filter on the server.</b> FastAPI filters the in-memory lists.</li>
+  <li><b>Return JSON.</b> Typed routes are validated by Pydantic first.</li>
+  <li><b>Render.</b> Raw results go into refs; computed properties derive totals and chart data; Vue updates the page.</li>
+</ol>
+<p><b>Not every page uses every filter:</b></p>
+<div class="scroll"><table>
+  <tr><th>Page</th><th>Route</th><th>Filters honoured</th><th>How</th></tr>
+  <tr><td>Overview</td><td><code>/</code></td><td>All four</td><td>Server; backlog is narrowed in the browser</td></tr>
+  <tr><td>Inventory</td><td><code>/inventory</code></td><td>Location, category</td><td>Server; search and sort in the browser</td></tr>
+  <tr><td>Orders</td><td><code>/orders</code></td><td>All four</td><td>Server</td></tr>
+  <tr><td>Finance</td><td><code>/spending</code></td><td>Period only</td><td>Browser</td></tr>
+  <tr><td>Demand Forecast</td><td><code>/demand</code></td><td>Location, category</td><td>Browser, matched by inventory SKU</td></tr>
+  <tr><td>Reports</td><td><code>/reports</code></td><td>None</td><td>The filter bar shows but has no effect</td></tr>
+</table></div>
+
+<h2 id="api">API endpoints</h2>
+<div class="scroll"><table>
+  <tr><th>GET endpoint</th><th>Query filters</th><th>Used by</th></tr>
+  <tr><td><code>/api/inventory</code></td><td>warehouse, category</td><td>Overview, Inventory, Demand</td></tr>
+  <tr><td><code>/api/inventory/{item_id}</code></td><td>none</td><td>not called by the UI</td></tr>
+  <tr><td><code>/api/orders</code></td><td>warehouse, category, status, month</td><td>Overview, Orders, Finance</td></tr>
+  <tr><td><code>/api/orders/{order_id}</code></td><td>none</td><td>not called by the UI</td></tr>
+  <tr><td><code>/api/dashboard/summary</code></td><td>warehouse, category, status, month</td><td>Overview</td></tr>
+  <tr><td><code>/api/demand</code></td><td>none</td><td>Demand</td></tr>
+  <tr><td><code>/api/backlog</code></td><td>none</td><td>Overview</td></tr>
+  <tr><td><code>/api/spending/summary</code>, <code>/monthly</code>, <code>/categories</code>, <code>/transactions</code></td><td>none</td><td>Finance</td></tr>
+  <tr><td><code>/api/reports/quarterly</code>, <code>/monthly-trends</code></td><td>none</td><td>Reports</td></tr>
+  <tr><td><code>/</code></td><td>none</td><td>not called by the UI</td></tr>
+</table></div>
+<p>Interactive API documentation, while the server runs: <a href="http://localhost:8001/docs">http://localhost:8001/docs</a></p>
+
+<h2 id="data">Data and files</h2>
+<div class="grid">
+  <div class="card"><h3>Datasets</h3><ul><li><code>inventory.json</code>: 32 items</li><li><code>orders.json</code>: 250 orders (2025)</li><li><code>demand_forecasts.json</code>: 9</li><li><code>backlog_items.json</code>: 4</li><li><code>transactions.json</code>: 56</li><li><code>spending.json</code>: summary, monthly, categories</li><li><code>purchase_orders.json</code>: empty</li></ul></div>
+  <div class="card"><h3>Where to look</h3><ul><li><code>client/src/main.js</code>: routes</li><li><code>client/src/views/</code>: pages</li><li><code>client/src/api.js</code>: API calls</li><li><code>server/main.py</code>: endpoints and models</li><li><code>server/mock_data.py</code>: data loading</li><li><code>tests/backend/</code>: tests</li></ul></div>
+  <div class="card"><h3>Run locally</h3><ul><li>Backend, in <code>server/</code>: <code>uv run python main.py</code></li><li>Frontend, in <code>client/</code>: <code>npm install</code>, then <code>npm run dev</code></li></ul></div>
+</div>
+
+<h2 id="gaps">Known gaps</h2>
+<div class="card gaps"><ul>
+  <li><b>Tasks API is missing.</b> <code>api.js</code> calls <code>/api/tasks</code>, which the backend does not provide. It returns 404 on every page load, and adding a task fails.</li>
+  <li><b>Purchase orders are unfinished.</b> There are no routes, and the Overview page renders a <code>PurchaseOrderModal</code> that does not exist, so "Create PO" opens nothing.</li>
+  <li><b>SKUs do not line up.</b> No backlog SKU and only 1 of 9 demand SKUs exist in inventory, so location or category filters empty the backlog and nearly empty the demand page.</li>
+  <li><b>Stale data generator.</b> <code>server/generate_data.py</code> uses old warehouse and category names; running it would overwrite <code>orders.json</code> with data the filters cannot match.</li>
+  <li><b>Test coverage.</b> Order filtering, order lookup and both report endpoints have no dedicated tests.</li>
+  <li><b>Docs drift.</b> The README says every endpoint accepts all four filters; only orders and the dashboard summary do.</li>
+</ul></div>
+
+<footer>Generated on 8 December 2026 from a reading of the source code. It is a snapshot and will not update when the code changes.</footer>
+</main>
+</body>
+</html>
